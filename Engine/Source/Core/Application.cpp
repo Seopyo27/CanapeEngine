@@ -7,9 +7,22 @@
 #include <Windows.h>
 
 #include <stdexcept>
+#include <utility>
 
 namespace Canape
 {
+    namespace
+    {
+        WindowDesc GetProjectWindowDesc(const std::unique_ptr<Project>& project)
+        {
+            if (!project)
+            {
+                throw std::invalid_argument("Project must not be null");
+            }
+            return project->GetWindowDesc();
+        }
+    }
+
 #if defined(_DEBUG)
     namespace
     {
@@ -28,8 +41,9 @@ namespace Canape
 
     Application* Application::s_Instance = nullptr;
 
-    Application::Application(const WindowDesc& windowDesc) : 
-        m_Window(std::make_unique<Window>(windowDesc)),
+    Application::Application(std::unique_ptr<Project> project) :
+        m_Project(std::move(project)),
+        m_Window(std::make_unique<Window>(GetProjectWindowDesc(m_Project))),
         m_InputManager(std::make_unique<InputManager>()),
         m_Renderer(std::make_unique<Renderer>()),
         m_AssetManager(std::make_unique<AssetManager>(*m_Renderer)),
@@ -70,17 +84,18 @@ namespace Canape
 
     void Application::Run()
     {
-        OnInit();
-
         m_Running = true;
-		Time::Reset();
+
+        m_Project->LoadScene(*this);
+
+        Time::Reset();
         
         while (m_Running && m_Window->PumpMessages())
         {
             Time::Tick();
-            OnUpdate(Time::DeltaTime());
-
             m_InputManager->Update();
+
+            m_Project->OnUpdate(*this, Time::DeltaTime());
 
 #if defined(_DEBUG)
             UpdateDebugConsole(*m_InputManager);
@@ -93,7 +108,7 @@ namespace Canape
             m_InputManager->EndFrame();
         }
 
-        OnShutdown();
+        m_Project->OnShutdown(*this);
     }
 
     void Application::Quit()

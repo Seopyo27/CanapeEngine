@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Asset/AssetManager.h"
-#include "Core/Window.h"
+#include "Core/Project.h"
 #include "Input/InputManager.h"
 #include "Renderer/Renderer.h"
 #include "Scene/SceneManager.h"
@@ -13,8 +13,8 @@ namespace Canape
     class Application
     {
     public:
-        explicit Application(const WindowDesc& windowDesc = {});
-        virtual ~Application();
+        explicit Application(std::unique_ptr<Project> project);
+        ~Application();
 
         Application(const Application&) = delete;
         Application& operator=(const Application&) = delete;
@@ -30,14 +30,10 @@ namespace Canape
         Renderer& GetRenderer() { return *m_Renderer; }
         AssetManager& GetAssetManager() { return *m_AssetManager; }
 
-    protected:
-        virtual void OnInit() {}
-        virtual void OnUpdate(float deltaTime) { (void)deltaTime; }
-        virtual void OnShutdown() {}
-
     private:
         static Application* s_Instance;
 
+        std::unique_ptr<Project> m_Project;
         std::unique_ptr<Window> m_Window;
         std::unique_ptr<InputManager> m_InputManager;
         std::unique_ptr<Renderer> m_Renderer;

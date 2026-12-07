@@ -43,22 +43,18 @@
       <SDLCheck>true</SDLCheck>
       <ConformanceMode>true</ConformanceMode>
       <LanguageStandard>stdcpp20</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
-      <AdditionalIncludeDirectories>$(CanapeRoot)Common;$(CanapeRoot)Engine\Source;$(ProjectDir)Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(CanapeRoot)Common;$(CanapeRoot)Engine\Source;$(GameProjectPath)Source;$(ProjectDir)Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
-    <PostBuildEvent>
-      <Command>if exist "$(ProjectDir)Content" xcopy "$(ProjectDir)Content" "$(OutDir)Content\" /E /I /Y /D /Q
-exit /b 0</Command>
-    </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)'=='Debug'">
     <ClCompile>
       <PreprocessorDefinitions>_DEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalOptions Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">/utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <NoEntryPoint Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -78,23 +74,22 @@ exit /b 0</Command>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClInclude Include="Source\GameApp.h" />
-    <ClInclude Include="Source\Scenes\SampleScene.h" />
-    <ClInclude Include="Source\Scenes\SampleScene2.h" />
-    <ClInclude Include="Source\Scripts\PlayerController.h" />
-    <ClInclude Include="Source\Scripts\CameraController.h" />
-    <ClInclude Include="Source\Scripts\SceneChanger.h" />
-    <ClInclude Include="Source\Scripts\GarbageCollector.h" />
+    <ClInclude Include="$(GameProjectPath)Source\**\*.h;$(GameProjectPath)Source\**\*.hpp">
+      <Link>Project\Source\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="Source\GameApp.cpp" />
-    <ClCompile Include="Source\Scenes\SampleScene.cpp" />
-    <ClCompile Include="Source\Scenes\SampleScene2.cpp" />
     <ClCompile Include="Source\Main.cpp" />
-    <ClCompile Include="Source\Scripts\PlayerController.cpp" />
-    <ClCompile Include="Source\Scripts\CameraController.cpp" />
-    <ClCompile Include="Source\Scripts\SceneChanger.cpp" />
-    <ClCompile Include="Source\Scripts\GarbageCollector.cpp" />
+    <ClCompile Include="$(GameProjectPath)Source\**\*.cpp;$(GameProjectPath)Source\**\*.c">
+      <Link>Project\Source\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <ObjectFileName>$(IntDir)Project\%(RecursiveDir)</ObjectFileName>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <GameContent Include="$(GameProjectPath)Content\**\*" />
+    <None Include="@(GameContent)">
+      <Link>Project\Content\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Engine\DX11Renderer\DX11Renderer.vcxproj">
@@ -111,6 +106,18 @@ exit /b 0</Command>
     </None>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <Target Name="ValidateGameProject" BeforeTargets="PrepareForBuild">
+    <Error Condition="!Exists('$(GameProjectPath)Source\Project.cpp')" Text="GameProjectDir must contain Source\Project.cpp implementing Canape::CreateProject(): $(GameProjectPath)" />
+    <Error Condition="!Exists('$(GameProjectPath)Content')" Text="GameProjectDir must contain a Content directory: $(GameProjectPath)" />
+  </Target>
+  <Target Name="CopyGameContent" AfterTargets="Build">
+    <ItemGroup>
+      <_StaleGameContent Include="$(OutDir)Content\**\*" Exclude="@(GameContent->'$(OutDir)Content\%(RecursiveDir)%(Filename)%(Extension)')" />
+    </ItemGroup>
+    <Delete Files="@(_StaleGameContent)" />
+    <MakeDir Directories="$(OutDir)Content" />
+    <Copy SourceFiles="@(GameContent)" DestinationFiles="@(GameContent->'$(OutDir)Content\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
   <Target Name="CopyRendererShaders" AfterTargets="Build">
     <Copy SourceFiles="@(RendererShader)" DestinationFiles="@(RendererShader->'$(OutDir)Shaders\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
   </Target>

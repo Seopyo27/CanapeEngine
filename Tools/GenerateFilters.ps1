@@ -17,6 +17,18 @@ function Get-StableGuid([string]$seed)
 
 function Get-FilterPath([string]$include)
 {
+	if ($include.StartsWith('$(GameProjectPath)Source\'))
+	{
+		return 'Project\Source'
+	}
+	if ($include -eq '@(GameContent)')
+	{
+		return 'Project\Content'
+	}
+	if ($include -eq '@(RendererShader)')
+	{
+		return 'Shaders'
+	}
 	$normalized = $include -replace '/', '\'
 	while ($normalized.StartsWith('..\'))
 	{

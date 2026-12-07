@@ -2,7 +2,16 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <CanapeRoot>$(MSBuildThisFileDirectory)</CanapeRoot>
-    <OutDir>$(CanapeRoot)Binaries\$(Platform)\$(Configuration)\$(MSBuildProjectName)\</OutDir>
-    <IntDir>$(CanapeRoot)Intermediate\$(Platform)\$(Configuration)\$(MSBuildProjectName)\</IntDir>
+  </PropertyGroup>
+  <Import Project="$(CanapeRoot)GameProject.props" Condition="'$(MSBuildProjectName)' == 'Game'" />
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'Game'">
+    <GameProjectPath>$([MSBuild]::NormalizeDirectory('$(CanapeRoot)', '$(GameProjectDir)'))</GameProjectPath>
+    <GameProjectName>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('$(GameProjectPath)'))))</GameProjectName>
+    <GameProjectKey>$(GameProjectName)-$([MSBuild]::StableStringHash('$(GameProjectPath)'))</GameProjectKey>
+    <GameProjectOutputSuffix>$(GameProjectKey)\</GameProjectOutputSuffix>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OutDir>$(CanapeRoot)Binaries\$(Platform)\$(Configuration)\$(MSBuildProjectName)\$(GameProjectOutputSuffix)</OutDir>
+    <IntDir>$(CanapeRoot)Intermediate\$(Platform)\$(Configuration)\$(MSBuildProjectName)\$(GameProjectOutputSuffix)</IntDir>
   </PropertyGroup>
 </Project>

@@ -1,10 +1,10 @@
-#include "GameApp.h"
+#include "Core/Application.h"
 
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <Windows.h>
 #include <exception>
-#include "../../Engine/Source/CNDebug/DebugLog.h"
+#include "CNDebug/DebugLog.h"
 
 
 int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPWSTR, _In_ int)
@@ -15,7 +15,7 @@ int WINAPI wWinMain(_In_ HINSTANCE, _In_opt_ HINSTANCE, _In_ LPWSTR, _In_ int)
 
     try
     {
-        GameApp app;
+        Canape::Application app(Canape::CreateProject());
         app.Run();
     }
     catch (const std::exception& e)

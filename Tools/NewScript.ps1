@@ -8,7 +8,9 @@ param(
 
 	[switch]$HeaderOnly,
 
-	[string]$Project = ''
+	[string]$Project = '',
+
+	[string]$GameProjectDir = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -43,7 +45,40 @@ $requested = @('Awake', 'Start', 'Update') + $With
 $functions = $lifecycleOrder | Where-Object { $requested -contains $_ }
 
 $projectPath = (Resolve-Path $Project).Path
-$projectDir = Split-Path $projectPath -Parent
+$msbuildCommand = Get-Command MSBuild.exe -ErrorAction SilentlyContinue
+if ($msbuildCommand)
+{
+	$msbuildPath = $msbuildCommand.Source
+}
+else
+{
+	$vswherePath = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+	if (-not (Test-Path -LiteralPath $vswherePath))
+	{
+		throw 'MSBuild.exe was not found. Run this script from a Visual Studio Developer PowerShell.'
+	}
+	$msbuildPath = & $vswherePath -latest -products '*' -requires Microsoft.Component.MSBuild -find 'MSBuild\Current\Bin\MSBuild.exe' | Select-Object -First 1
+	if (-not $msbuildPath)
+	{
+		throw 'MSBuild.exe was not found in Visual Studio.'
+	}
+}
+
+$evaluationArguments = @($projectPath, '-nologo', '-getProperty:GameProjectPath', '-p:Configuration=Debug', '-p:Platform=x64')
+if ($GameProjectDir)
+{
+	$evaluationArguments += "-p:GameProjectDir=$GameProjectDir"
+}
+$evaluatedPath = & $msbuildPath @evaluationArguments
+if ($LASTEXITCODE -ne 0)
+{
+	throw 'Failed to resolve GameProjectDir from the build configuration.'
+}
+$projectDir = ($evaluatedPath -join "`n").Trim()
+if (-not $projectDir -or -not (Test-Path -LiteralPath (Join-Path $projectDir 'Source\Project.cpp')))
+{
+	throw 'The selected game project must contain Source\Project.cpp.'
+}
 
 $relativeFolder = 'Source\Scripts'
 if ($Folder)
@@ -109,52 +144,6 @@ if (-not $HeaderOnly)
 	[System.IO.File]::WriteAllText($sourcePath, $source.ToString(), $encoding)
 }
 
-$xml = New-Object System.Xml.XmlDocument
-$xml.PreserveWhitespace = $true
-$xml.Load($projectPath)
-
-$msbuildNamespace = 'http://schemas.microsoft.com/developer/msbuild/2003'
-$namespaceManager = New-Object System.Xml.XmlNamespaceManager($xml.NameTable)
-$namespaceManager.AddNamespace('m', $msbuildNamespace)
-
-function Add-ProjectItem([string]$itemType, [string]$include)
-{
-	$existing = $xml.SelectNodes("//m:ItemGroup/m:$itemType", $namespaceManager)
-	$element = $xml.CreateElement($itemType, $msbuildNamespace)
-	$element.SetAttribute('Include', $include)
-
-	if ($existing.Count -gt 0)
-	{
-		$last = $existing[$existing.Count - 1]
-		$group = $last.ParentNode
-		$group.InsertAfter($element, $last) | Out-Null
-		$group.InsertAfter($xml.CreateWhitespace("$newline    "), $last) | Out-Null
-		return
-	}
-
-	$group = $xml.CreateElement('ItemGroup', $msbuildNamespace)
-	$group.AppendChild($xml.CreateWhitespace("$newline    ")) | Out-Null
-	$group.AppendChild($element) | Out-Null
-	$group.AppendChild($xml.CreateWhitespace("$newline  ")) | Out-Null
-
-	$anchor = $xml.SelectSingleNode("//m:Import[contains(@Project, 'Microsoft.Cpp.targets')]", $namespaceManager)
-	$xml.DocumentElement.InsertBefore($group, $anchor) | Out-Null
-	$xml.DocumentElement.InsertBefore($xml.CreateWhitespace("$newline  "), $anchor) | Out-Null
-}
-
-Add-ProjectItem 'ClInclude' $headerRelative
-if (-not $HeaderOnly)
-{
-	Add-ProjectItem 'ClCompile' $sourceRelative
-}
-
-$settings = New-Object System.Xml.XmlWriterSettings
-$settings.Encoding = $encoding
-$settings.Indent = $false
-$writer = [System.Xml.XmlWriter]::Create($projectPath, $settings)
-$xml.Save($writer)
-$writer.Close()
-
 & (Join-Path $toolsDir 'GenerateFilters.ps1') $projectPath | Out-Null
 
 Write-Host "Created $headerRelative"
@@ -162,4 +151,4 @@ if (-not $HeaderOnly)
 {
 	Write-Host "Created $sourceRelative"
 }
-Write-Host "Registered in $(Split-Path $projectPath -Leaf)"
+Write-Host "Included automatically from $projectDir"

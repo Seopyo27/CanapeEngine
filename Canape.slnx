@@ -4,6 +4,7 @@
   </Configurations>
   <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />
+    <File Path="GameProject.props" />
   </Folder>
   <Folder Name="/Docs/">
     <File Path="Docs/MathConventions.md" />

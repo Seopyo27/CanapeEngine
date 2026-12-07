@@ -3,6 +3,7 @@
 #include "Asset/Mesh/FbxImporter.h"
 #include "Asset/AssetManager.h"
 #include "Core/Application.h"
+#include "Core/Project.h"
 #include "Core/Time.h"
 #include "Core/Window.h"
 #include "Input/InputManager.h"
